@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
+<title>내 월급 어디로 샐까? 30초 고정비·연말정산 누수 진단</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --surface: rgba(15, 22, 36, 0.94);
+    --border: rgba(255, 255, 255, 0.10);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #60A5FA;
+    --ok: #34d399;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', 'Segoe UI', sans-serif;
+    background: radial-gradient(circle at 50% 0%, #172646 0%, var(--bg) 58%);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 18px 14px 44px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .shell {
+    width: 100%;
+    max-width: 416px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 28px;
+    padding: 22px 20px;
+    box-shadow: 0 22px 48px rgba(0, 0, 0, 0.48);
+    overflow: hidden;
+  }
+  .hero-wrap {
+    position: relative;
+    margin: -22px -20px 18px;
+    height: 196px;
+    overflow: hidden;
+    background: #0b1120;
+  }
+  .hero-wrap img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+  }
+  .hero-fade {
+    position: absolute; inset: auto 0 0 0; height: 55%;
+    background: linear-gradient(180deg, transparent 0%, rgba(15, 22, 36, 0.98) 100%);
+  }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.03em;
+    color: var(--accent);
+    background: rgba(96, 165, 250, 0.13);
+    border: 1px solid rgba(96, 165, 250, 0.30);
+    margin-bottom: 12px;
+  }
+  h1 { font-size: 21px; font-weight: 800; line-height: 1.36; letter-spacing: -0.02em; }
+  .sub { font-size: 13.5px; color: var(--muted); line-height: 1.62; margin-top: 10px; }
+  .trust-row {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    margin: 18px 0 20px;
+  }
+  .trust-item {
+    background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+    border-radius: 16px; padding: 10px 8px; text-align: center;
+  }
+  .trust-item strong { display: block; font-size: 14px; font-weight: 800; color: var(--text); }
+  .trust-item span { font-size: 11px; color: var(--muted); margin-top: 2px; display: block; }
+  .progress-track {
+    width: 100%; height: 6px; background: rgba(255,255,255,0.08);
+    border-radius: 999px; overflow: hidden; margin-bottom: 16px;
+  }
+  .progress-bar {
+    height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--ok));
+    border-radius: 999px; transition: width 0.25s ease;
+  }
+  .q-title { font-size: 16.5px; font-weight: 700; line-height: 1.5; margin-bottom: 16px; }
+  .opt-list { display: flex; flex-direction: column; gap: 10px; }
+  .opt-btn {
+    width: 100%; text-align: left; padding: 14px 16px; border-radius: 18px;
+    background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+    color: var(--text); font-size: 13.8px; line-height: 1.48; font-weight: 500;
+    cursor: pointer; transition: border-color 0.16s ease, background-color 0.16s ease;
+  }
+  .opt-btn:hover, .opt-btn:active {
+    border-color: var(--accent); background: rgba(96, 165, 250, 0.15);
+  }
+  .primary-btn {
+    width: 100%; border: 0; border-radius: 18px; padding: 16px 20px;
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
+    color: #fff; font-size: 15px; font-weight: 800; cursor: pointer;
+    text-align: center; text-decoration: none; display: block;
+    box-shadow: 0 12px 26px rgba(37, 99, 235, 0.36);
+  }
+  .score-ring-wrap {
+    display: flex; align-items: center; gap: 16px;
+    background: rgba(255,255,255,0.035); border: 1px solid var(--border);
+    border-radius: 22px; padding: 16px; margin: 14px 0;
+  }
+  .ring-box { position: relative; width: 84px; height: 84px; flex-shrink: 0; }
+  .ring-box svg { width: 84px; height: 84px; transform: rotate(-90deg); }
+  .ring-val {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 22px; font-weight: 800; color: var(--ok);
+  }
+  .insight {
+    background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+    border-radius: 18px; padding: 15px; font-size: 13.5px; line-height: 1.65; color: #e2e8f0;
+    margin-bottom: 14px;
+  }
+  .action-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+  .action-item {
+    display: flex; gap: 10px; align-items: flex-start;
+    background: rgba(52, 211, 153, 0.07); border: 1px solid rgba(52, 211, 153, 0.22);
+    border-radius: 15px; padding: 11px 13px; font-size: 13px; line-height: 1.5; color: #dcfce7;
+  }
+  .action-num {
+    width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
+    background: var(--ok); color: #052e16; font-size: 11px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center; margin-top: 1px;
+  }
+  .offer-box {
+    background: linear-gradient(160deg, rgba(59,130,246,0.16), rgba(16,185,129,0.10));
+    border: 1px solid rgba(96,165,250,0.38);
+    border-radius: 22px; padding: 18px;
+  }
+  .offer-price { font-size: 21px; font-weight: 800; margin: 8px 0 12px; color: #fff; }
+  .hidden { display: none; }
+  .ghost-btn {
+    width: 100%; margin-top: 10px; background: transparent; border: 1px solid var(--border);
+    border-radius: 16px; padding: 12px; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<main class="shell">
+  <section id="introView" class="card">
+    
+    <div class="pill">FREE 30-SEC PRO DIAGNOSIS</div>
+    <h1>내 월급 어디로 샐까? 30초 고정비·연말정산 누수 진단</h1>
+    <p class="sub">7가지 질문으로 숨은 고정비 누수와 놓친 연말정산 환급 포인트를 30초 만에 확인하세요</p>
+    <div class="trust-row">
+      <div class="trust-item"><strong>7문항</strong><span>정밀 분석</span></div>
+      <div class="trust-item"><strong>30초</strong><span>즉시 결과</span></div>
+      <div class="trust-item"><strong>맞춤 3팁</strong><span>무료 처방</span></div>
+    </div>
+    <button class="primary-btn" onclick="startQuiz()">30초 무료 정밀 진단 시작하기</button>
+  </section>
+
+  <section id="quizView" class="card hidden">
+    <div class="progress-track"><div id="progBar" class="progress-bar"></div></div>
+    <div id="stepLabel" class="pill">STEP 1</div>
+    <div id="qTitle" class="q-title"></div>
+    <div id="optList" class="opt-list"></div>
+  </section>
+
+  <section id="resultView" class="card hidden">
+    <div class="pill">PERSONAL REPORT COMPLETE</div>
+    <h1 id="resType">진단 결과 유형</h1>
+    <div class="score-ring-wrap">
+      <div class="ring-box">
+        <svg viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="9"></circle>
+          <circle id="ringArc" cx="50" cy="50" r="42" fill="none" stroke="#34d399" stroke-width="9" stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="264"></circle>
+        </svg>
+        <div id="resScore" class="ring-val">0</div>
+      </div>
+      <div>
+        <div style="font-size:12px;color:#94a3b8;font-weight:700;">개선 시급 · 잠재 효율 지수</div>
+        <div style="font-size:14px;color:#e2e8f0;margin-top:4px;line-height:1.45;">응답 패턴을 기반으로 산출된<br/>개인 맞춤형 우선 실행 지표입니다.</div>
+      </div>
+    </div>
+
+    <div id="resDesc" class="insight"></div>
+    <div style="font-size:12.5px;font-weight:800;color:#93c5fd;margin-bottom:8px;">오늘 바로 적용할 3가지 무료 처방</div>
+    <div id="resActions" class="action-list"></div>
+
+    <div class="offer-box">
+      <div style="font-size:11.5px;color:#93c5fd;font-weight:800;letter-spacing:0.03em;">COMPLETE WORKBOOK & TEMPLATES</div>
+      <div style="font-size:15.5px;font-weight:800;margin-top:4px;line-height:1.4;">2027 직장인 월급·절세 실행표</div>
+      <div class="offer-price">₩14,900 <span style="font-size:12px;color:#94a3b8;font-weight:500;">(즉시 이용 가능)</span></div>
+      <a class="primary-btn" href="https://litt.ly/smart_tools" target="_blank" rel="noopener">심층 리포트 · 실전 체크리스트 받기</a>
+    </div>
+    <button class="ghost-btn" onclick="resetQuiz()">다시 진단하기</button>
+  </section>
+</main>
+
+<script>
+const QUESTIONS = [{"q": "넷플릭스, 유튜브, 쿠팡 등 매월 자동결제되는 구독 서비스 관리는 어떻게 하고 계신가요?", "opts": [{"label": "정확히 몇 개인지, 매달 총 얼마가 빠져나가는지 전혀 모른다", "score": 15}, {"label": "대략 3~4개 쓰는 것 같은데 몇 달째 안 보는 서비스도 그냥 둔다", "score": 11}, {"label": "필요할 때만 구독하고 안 쓰는 서비스는 가끔 정리한다", "score": 7}, {"label": "이용 항목과 결제일을 엑셀이나 앱으로 기록하며 공유 계정 등으로 최소화했다", "score": 3}]}, {"q": "현재 납부 중인 스마트폰 요금제와 통신비 할인 혜택 상태는 어떠한가요?", "opts": [{"label": "통신 3사 7~9만 원대 고가 요금제를 약정 만료 후에도 방치 중이다", "score": 15}, {"label": "선약 25% 할인은 받지만 부가서비스나 제휴카드 할인은 신경 안 쓴다", "score": 11}, {"label": "가족결합이나 제휴카드로 4~5만 원대 수준을 유지하고 있다", "score": 7}, {"label": "알뜰폰 LTE/5G 요금제나 철저한 자급제+결합으로 2만 원 이하로 방어 중이다", "score": 3}]}, {"q": "월세, 전세대출 이자, 주택청약 등 주거 관련 소득공제 항목을 챙기고 계신가요?", "opts": [{"label": "주거비 관련 소득공제나 세액공제 혜택이 있는지조차 모른다", "score": 15}, {"label": "해당되는 것 같지만 서류 준비가 귀찮아서 신청해 본 적 없다", "score": 11}, {"label": "청약통장이나 대출이자 공제 중 한두 개만 챙겨서 신청한다", "score": 7}, {"label": "월세 세액공제(또는 현금영수증)와 청약 소득공제 한도까지 완벽히 계산해 챙긴다", "score": 3}]}, {"q": "신용카드와 체크카드(또는 현금영수증)의 연간 결제 비중은 어떻게 배분하나요?", "opts": [{"label": "혜택 비교 없이 손에 잡히는 신용카드 한 장만 몰아서 쓴다", "score": 15}, {"label": "신용카드가 소득공제 한도(총급여의 25%)를 채우는지 여부를 모른 채 쓴다", "score": 11}, {"label": "25% 초과분은 체크카드가 유리하다는 건 알지만 실천은 들쑥날쑥하다", "score": 7}, {"label": "총급여 25%까지는 신용카드 혜택을 챙기고, 초과분은 체크카드·지역화폐로 칼같이 전환한다", "score": 3}]}, {"q": "연금저축펀드 또는 IRP(개인형 퇴직연금)를 통한 세액공제 납입 현황은 어떠한가요?", "opts": [{"label": "계좌 자체가 없거나 가입 필요성을 전혀 느끼지 못한다", "score": 15}, {"label": "개설은 해두었으나 잔고가 0원이거나 비정기적으로 몇 만 원만 넣는다", "score": 11}, {"label": "연말에 몰아서 납입하려다 예산 부족으로 한도를 다 채우지 못한다", "score": 7}, {"label": "연 900만 원 세액공제 한도에 맞춰 매월 자동이체로 계획 납입 및 운용 중이다", "score": 3}]}, {"q": "월급날 직후 고정비 이체와 저축, 생활비 통장 쪼개기 시스템이 구축되어 있나요?", "opts": [{"label": "급여 통장 하나에서 생활비, 카드값, 공과금이 뒤섞여 빠져나간다", "score": 15}, {"label": "통장은 2개 정도 나눴지만 카드 결제일에 맞춰 잔액을 메우기 급급하다", "score": 11}, {"label": "고정비와 생활비 통장은 분리했으나 비상금 예비 통장은 따로 없다", "score": 7}, {"label": "급여·고정비·변동생활비·비상금 4개 통장 자동이체 시스템이 완벽히 작동한다", "score": 3}]}, {"q": "연말정산 간소화 서비스 외에 본인이 직접 챙겨야 하는 추가 공제 서류(안경, 교복, 기부금 등)는 챙기시나요?", "opts": [{"label": "홈택스 간소화 서비스에서 클릭 몇 번으로 자동 조회되는 것만 제출한다", "score": 15}, {"label": "누락된 항목이 있는 것 같지만 증빙 발급이 번거로워 그냥 넘긴다", "score": 11}, {"label": "안경 구입비나 기부금 영수증 등 생각나는 것 한두 개만 챙긴다", "score": 7}, {"label": "시력교정용 안경·렌즈, 취학 전 학원비, 월세 계좌내역 등 누락 항목을 연중 폴더링해 제출한다", "score": 3}]}];
+const PROFILES = {"high": {"type_title": "긴급 리셋 필요형 — 구조 재설계 최우선", "summary": "현재 의지 부족이 아니라 '실행 기준표와 점검 구조의 부재' 때문에 에너지가 새고 있는 구간입니다. 긴 이론을 공부하기보다 오늘 10분 만에 끝내는 1단계 체크리스트로 첫 성공 경험을 만드는 것이 가장 빠른 돌파구입니다.", "actions": ["오늘 당장 반복되는 비효율 항목 3가지를 종이에 적고 가장 큰 1개만 먼저 차단하세요.", "하루 15분 고정 알람을 맞추고 7일간 동일한 체크리스트 항목만 반복 점검하세요.", "복잡한 변형을 금지하고 검증된 기본 템플릿 1개를 끝까지 완주하는 데 집중하세요."]}, "mid": {"type_title": "병목 집중 개선형 — 루틴 고정 단계", "summary": "기본 방향은 잡혀 있지만 실행 중간에 기준이 흐려지며 효율이 떨어지는 구간입니다. 4주 단계별 로드맵과 수치 점검표만 붙이면 시행착오를 절반 이하로 줄이고 안정적인 성과 궤도에 진입할 수 있습니다.", "actions": ["매주 일요일 10분 동안 핵심 지표 3가지(투입 시간·완료율·체감 성과)를 기록하세요.", "성과가 잘 나온 패턴 1가지를 템플릿으로 고정해 다음 주에 그대로 복제하세요.", "막히는 단계는 혼자 고민하지 말고 실전 비교표의 체크 기준에 맞춰 즉시 수정하세요."]}, "low": {"type_title": "정밀 최적화형 — 성과 복리 확장 단계", "summary": "이미 탄탄한 기본기를 갖추고 있습니다. 이제는 단순 반복을 줄이고 고급 비교 프레임워크·A/B 테스트 체크리스트를 적용해 투입 시간 대비 성과를 복리로 키울 시점입니다.", "actions": ["현재 프로세스에서 수작업 시간이 가장 긴 1단계부터 템플릿·자동화로 교체하세요.", "상위 20% 성과를 내는 핵심 구간에 리소스를 집중하고 하위 비효율은 과감히 제거하세요.", "주간 회고 시 1가지 변수만 바꿔 테스트하며 최고 효율 조합을 데이터로 확정하세요."]}};
+let idx = 0;
+let totalScore = 0;
+let maxPossible = 0;
+
+function startQuiz() {
+  idx = 0;
+  totalScore = 0;
+  maxPossible = QUESTIONS.reduce((sum, q) => sum + Math.max(...q.opts.map(o => Number(o.score || 10))), 0) || 100;
+  document.getElementById('introView').classList.add('hidden');
+  document.getElementById('resultView').classList.add('hidden');
+  document.getElementById('quizView').classList.remove('hidden');
+  renderStep();
+}
+
+function renderStep() {
+  const item = QUESTIONS[idx];
+  const pct = Math.round((idx / QUESTIONS.length) * 100);
+  document.getElementById('progBar').style.width = pct + '%';
+  document.getElementById('stepLabel').textContent = `STEP ${idx + 1} / ${QUESTIONS.length}`;
+  document.getElementById('qTitle').textContent = item.q;
+  const list = document.getElementById('optList');
+  list.innerHTML = '';
+  item.opts.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.textContent = opt.label;
+    btn.onclick = () => {
+      totalScore += Number(opt.score || 0);
+      idx += 1;
+      if (idx >= QUESTIONS.length) showResult();
+      else renderStep();
+    };
+    list.appendChild(btn);
+  });
+}
+
+function showResult() {
+  document.getElementById('quizView').classList.add('hidden');
+  document.getElementById('resultView').classList.remove('hidden');
+  const norm = Math.min(99, Math.max(24, Math.round((totalScore / maxPossible) * 100)));
+  document.getElementById('resScore').textContent = String(norm);
+
+  const arc = document.getElementById('ringArc');
+  if (arc) {
+    arc.style.transition = 'stroke-dashoffset 0.7s ease';
+    arc.style.strokeDashoffset = String(Math.round(264 - (264 * norm) / 100));
+  }
+
+  const prof = norm >= 74 ? PROFILES.high : (norm >= 50 ? PROFILES.mid : PROFILES.low);
+  document.getElementById('resType').textContent = prof.type_title;
+  document.getElementById('resDesc').textContent = prof.summary;
+
+  const actWrap = document.getElementById('resActions');
+  actWrap.innerHTML = '';
+  (prof.actions || []).forEach((txt, i) => {
+    const row = document.createElement('div');
+    row.className = 'action-item';
+    const num = document.createElement('span');
+    num.className = 'action-num';
+    num.textContent = String(i + 1);
+    const body = document.createElement('span');
+    body.textContent = txt;
+    row.appendChild(num);
+    row.appendChild(body);
+    actWrap.appendChild(row);
+  });
+}
+
+function resetQuiz() {
+  document.getElementById('resultView').classList.add('hidden');
+  document.getElementById('introView').classList.remove('hidden');
+}
+</script>
+</body>
+</html>
